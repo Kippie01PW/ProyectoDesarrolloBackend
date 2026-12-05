@@ -150,32 +150,78 @@ class InternalPermissionValidationTest extends AbstractAuthTest {
     }
 
     @Test
-    void databaseSeederSeedsAll79SportsAdminPermissions() throws Exception {
-        Set<String> uniqueKeys = Arrays.stream(DatabaseSeeder.SPORTS_ADMIN_PERMISSIONS)
+    void databaseSeederSeedsAllSportsAdminAndInitialUserPermissions() throws Exception {
+        Set<String> sportsAdminUniqueKeys = Arrays.stream(DatabaseSeeder.SPORTS_ADMIN_PERMISSIONS)
                 .map(seed -> seed.method() + " " + seed.url())
                 .collect(Collectors.toSet());
-        assertThat(DatabaseSeeder.SPORTS_ADMIN_PERMISSIONS).hasSize(79);
-        assertThat(uniqueKeys).hasSize(79);
+        assertThat(DatabaseSeeder.SPORTS_ADMIN_PERMISSIONS).hasSize(103);
+        assertThat(sportsAdminUniqueKeys).hasSize(103);
 
+        Set<String> initialUserUniqueKeys = Arrays.stream(DatabaseSeeder.INITIAL_USER_PERMISSIONS)
+                .map(seed -> seed.method() + " " + seed.url())
+                .collect(Collectors.toSet());
+        assertThat(DatabaseSeeder.INITIAL_USER_PERMISSIONS).hasSize(32);
+        assertThat(initialUserUniqueKeys).hasSize(32);
+
+        // Ejecutar dos veces para verificar idempotencia (sin duplicados en role_permissions)
+        seedDatabase.run();
         seedDatabase.run();
 
         Role sportsAdmin = roleRepository.findByNameIgnoreCase("ADMINISTRADOR DEPORTIVO").orElseThrow();
-        assertThat(rolePermissionRepository.findAllByRoleId(sportsAdmin.getId())).hasSize(79);
+        assertThat(rolePermissionRepository.findAllByRoleId(sportsAdmin.getId())).hasSize(103);
+
+        Role initialUserRole = roleRepository.findByNameIgnoreCase("USUARIO INICIAL").orElseThrow();
+        assertThat(rolePermissionRepository.findAllByRoleId(initialUserRole.getId())).hasSize(32);
 
         MvcResult loginResult = login("admin@uc.edu.co", "Admin123!");
         assertThat(loginResult.getResponse().getStatus()).isEqualTo(200);
-        String token = field(loginResult, "$.accessToken");
+        String adminToken = field(loginResult, "$.accessToken");
 
-        // Rutas representativas de A, B y C con múltiples {id}
-        assertThat(field(validate(token, "/api/deportes/1/subdeportes", "GET"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/equipos/4/deportes/1", "DELETE"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/escenarios", "GET"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/torneos/1/inscripciones/4", "DELETE"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/equipos/4/jugadores/7/retiro", "PATCH"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/partidos/20/resultado", "PUT"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/anotaciones/50", "DELETE"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/grupos/3/equipos/4", "DELETE"), "$.allowed")).isEqualTo("true");
-        assertThat(field(validate(token, "/api/torneos/1/desarrollo", "GET"), "$.allowed")).isEqualTo("true");
+        // Rutas representativas de Entrega 2 (A, B y C)
+        assertThat(field(validate(adminToken, "/api/deportes/1/subdeportes", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/equipos/4/deportes/1", "DELETE"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/escenarios", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/torneos/1/inscripciones/4", "DELETE"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/equipos/4/jugadores/7/retiro", "PATCH"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/partidos/20/resultado", "PUT"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/anotaciones/50", "DELETE"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/grupos/3/equipos/4", "DELETE"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/torneos/1/desarrollo", "GET"), "$.allowed")).isEqualTo("true");
+
+        // Rutas nuevas de Entrega 3 para ADMINISTRADOR DEPORTIVO
+        assertThat(field(validate(adminToken, "/api/escenarios", "POST"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/torneos/1/escenarios/4", "DELETE"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/escenarios/1/localidades", "POST"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/partidos/20/pizarra", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/partidos/20/cuotas", "PUT"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/partidos/20/apuestas/liquidacion", "POST"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/equipos/4/aficionados", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(adminToken, "/api/partidos/20/boletos", "GET"), "$.allowed")).isEqualTo("true");
+
+        // Usuario con rol USUARIO INICIAL
+        User hincha = localUser("hincha@liga.test", true, false);
+        assign(hincha, initialUserRole);
+        String hinchaToken = loginToken("hincha@liga.test");
+
+        // Rutas permitidas para USUARIO INICIAL (Entrega 3 + compartidas)
+        assertThat(field(validate(hinchaToken, "/api/mis-perfiles", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/mis-perfiles/hincha", "POST"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/jugadores/mi-perfil", "POST"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/chat/conversaciones", "POST"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/chat/conversaciones/12/mensajes", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/mis-equipos/4", "DELETE"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/equipos", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/partidos/en-juego", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/partidos/20/pizarra", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/mis-metodos-pago/5/estado", "PATCH"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/mis-apuestas/40/cancelacion", "PATCH"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/partidos/20/localidades-disponibles", "GET"), "$.allowed")).isEqualTo("true");
+        assertThat(field(validate(hinchaToken, "/api/mis-boletos/77", "GET"), "$.allowed")).isEqualTo("true");
+
+        // Rutas solo de administrador deben ser rechazadas para USUARIO INICIAL
+        assertThat(field(validate(hinchaToken, "/api/escenarios", "POST"), "$.allowed")).isEqualTo("false");
+        assertThat(field(validate(hinchaToken, "/api/equipos/4/aficionados", "GET"), "$.allowed")).isEqualTo("false");
+        assertThat(field(validate(hinchaToken, "/api/partidos/20/apuestas/liquidacion", "POST"), "$.allowed")).isEqualTo("false");
     }
 
     private MvcResult validate(String token, String url, String method) throws Exception {

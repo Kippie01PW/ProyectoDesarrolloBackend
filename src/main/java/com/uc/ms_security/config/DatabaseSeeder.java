@@ -62,8 +62,8 @@ public class DatabaseSeeder {
             new PermissionSeed("DELETE", "/api/users/{id}/sessions/{id}", "Session")
     };
 
-    // Los 79 permisos HTTP de ms-gestion-deportiva (ACUERDOS.md secciones 9.1–9.17 y 10.4):
-    // Persona A (28) + Persona B (27) + Persona C (24).
+    // Los 103 permisos HTTP de ms-gestion-deportiva:
+    // Entrega 2 (79: ACUERDOS.md secciones 9.1–9.17 y 10.4) + Entrega 3 (24: secciones 17 y 21.1).
     public static final PermissionSeed[] SPORTS_ADMIN_PERMISSIONS = {
             // 9.1 Deportes (A - HU-GD-01)
             new PermissionSeed("POST", "/api/deportes", "Deporte"),
@@ -160,7 +160,83 @@ public class DatabaseSeeder {
             new PermissionSeed("DELETE", "/api/fases-finales/{id}", "Fase"),
             new PermissionSeed("GET", "/api/fases-finales/{id}/llaves", "Fase"),
             // 9.17 Desarrollo del torneo (C - HU-GC-08)
-            new PermissionSeed("GET", "/api/torneos/{id}/desarrollo", "Torneo")
+            new PermissionSeed("GET", "/api/torneos/{id}/desarrollo", "Torneo"),
+            // --- ENTREGA 3 (ACUERDOS.md secciones 17 y 21.1) ---
+            // 17.1 Escenarios (B - HU-GE-01; GET /api/escenarios ya existe arriba)
+            new PermissionSeed("POST", "/api/escenarios", "Escenario"),
+            new PermissionSeed("GET", "/api/escenarios/{id}", "Escenario"),
+            new PermissionSeed("GET", "/api/escenarios/{id}/subescenarios", "Escenario"),
+            new PermissionSeed("PUT", "/api/escenarios/{id}", "Escenario"),
+            new PermissionSeed("PATCH", "/api/escenarios/{id}/estado", "Escenario"),
+            new PermissionSeed("DELETE", "/api/escenarios/{id}", "Escenario"),
+            // 17.2 Escenarios <-> torneos (B - HU-GE-02)
+            new PermissionSeed("POST", "/api/torneos/{id}/escenarios", "Torneo"),
+            new PermissionSeed("GET", "/api/torneos/{id}/escenarios", "Torneo"),
+            new PermissionSeed("GET", "/api/escenarios/{id}/torneos", "Escenario"),
+            new PermissionSeed("DELETE", "/api/torneos/{id}/escenarios/{id}", "Torneo"),
+            // 17.3 Localidades (B - HU-GE-03)
+            new PermissionSeed("POST", "/api/escenarios/{id}/localidades", "Escenario"),
+            new PermissionSeed("GET", "/api/escenarios/{id}/localidades", "Escenario"),
+            new PermissionSeed("GET", "/api/localidades/{id}", "Escenario"),
+            new PermissionSeed("PUT", "/api/localidades/{id}", "Escenario"),
+            new PermissionSeed("PATCH", "/api/localidades/{id}/estado", "Escenario"),
+            new PermissionSeed("DELETE", "/api/localidades/{id}", "Escenario"),
+            // 17.4 Seguimiento del partido (B - HU-GC-09; POST posiciones es @Public)
+            new PermissionSeed("GET", "/api/partidos/{id}/pizarra", "Partido"),
+            new PermissionSeed("GET", "/api/partidos/{id}/posiciones", "Partido"),
+            new PermissionSeed("PUT", "/api/partidos/{id}/pelota", "Partido"),
+            // 17.8 Aficionados de un equipo (C - HU-GE-05)
+            new PermissionSeed("GET", "/api/equipos/{id}/aficionados", "Equipo"),
+            // 17.10 Apuestas - administración (A - HU-GC-11)
+            new PermissionSeed("PUT", "/api/partidos/{id}/cuotas", "Partido"),
+            new PermissionSeed("GET", "/api/partidos/{id}/apuestas", "Partido"),
+            new PermissionSeed("POST", "/api/partidos/{id}/apuestas/liquidacion", "Partido"),
+            // 17.11 Venta de entradas - administración (A - HU-GE-04)
+            new PermissionSeed("GET", "/api/partidos/{id}/boletos", "Partido")
+    };
+
+    // Permisos del rol USUARIO INICIAL: perfil propio (Entrega 1: 2) + rutas de hincha/jugador (Entrega 3: 30) = 32.
+    public static final PermissionSeed[] INITIAL_USER_PERMISSIONS = {
+            // Perfil propio en ms_security (Entrega 1)
+            new PermissionSeed("GET", "/api/profile/me", "Profile"),
+            new PermissionSeed("PUT", "/api/profile/me", "Profile"),
+            // 17.4 y 17.5 Seguimiento / partidos en juego (B)
+            new PermissionSeed("GET", "/api/partidos/{id}/pizarra", "Partido"),
+            new PermissionSeed("GET", "/api/partidos/en-juego", "Partido"),
+            // 17.6 Registro y perfiles hincha / jugador (C + B)
+            new PermissionSeed("GET", "/api/mis-perfiles", "Aficionado"),
+            new PermissionSeed("POST", "/api/mis-perfiles/hincha", "Aficionado"),
+            new PermissionSeed("PUT", "/api/mis-perfiles/hincha", "Aficionado"),
+            new PermissionSeed("POST", "/api/jugadores/mi-perfil", "Jugador"),
+            // 17.7 Chat individual (C - HU-GH-01)
+            new PermissionSeed("POST", "/api/chat/conversaciones", "Chat"),
+            new PermissionSeed("GET", "/api/chat/conversaciones", "Chat"),
+            new PermissionSeed("GET", "/api/chat/conversaciones/{id}/mensajes", "Chat"),
+            new PermissionSeed("POST", "/api/chat/conversaciones/{id}/mensajes", "Chat"),
+            // 17.8 Equipos de interés y equipos disponibles (C - HU-GE-05)
+            new PermissionSeed("GET", "/api/equipos", "Equipo"),
+            new PermissionSeed("GET", "/api/mis-equipos", "Aficionado"),
+            new PermissionSeed("POST", "/api/mis-equipos", "Aficionado"),
+            new PermissionSeed("DELETE", "/api/mis-equipos/{id}", "Aficionado"),
+            // 17.9 Métodos de pago (A - HU-GC-10)
+            new PermissionSeed("GET", "/api/metodos-pago", "Pago"),
+            new PermissionSeed("GET", "/api/mis-metodos-pago", "Pago"),
+            new PermissionSeed("POST", "/api/mis-metodos-pago", "Pago"),
+            new PermissionSeed("GET", "/api/mis-metodos-pago/{id}", "Pago"),
+            new PermissionSeed("PUT", "/api/mis-metodos-pago/{id}", "Pago"),
+            new PermissionSeed("PATCH", "/api/mis-metodos-pago/{id}/estado", "Pago"),
+            new PermissionSeed("DELETE", "/api/mis-metodos-pago/{id}", "Pago"),
+            // 17.10 Apuestas - hincha (A - HU-GC-11)
+            new PermissionSeed("GET", "/api/apuestas/partidos-disponibles", "Apuesta"),
+            new PermissionSeed("POST", "/api/mis-apuestas", "Apuesta"),
+            new PermissionSeed("GET", "/api/mis-apuestas", "Apuesta"),
+            new PermissionSeed("PATCH", "/api/mis-apuestas/{id}/cancelacion", "Apuesta"),
+            // 17.11 Venta de entradas - hincha (A - HU-GE-04)
+            new PermissionSeed("GET", "/api/entradas/partidos-disponibles", "Boleto"),
+            new PermissionSeed("GET", "/api/partidos/{id}/localidades-disponibles", "Partido"),
+            new PermissionSeed("POST", "/api/mis-boletos", "Boleto"),
+            new PermissionSeed("GET", "/api/mis-boletos", "Boleto"),
+            new PermissionSeed("GET", "/api/mis-boletos/{id}", "Boleto")
     };
 
     private final UserRepository userRepository;
@@ -217,10 +293,10 @@ public class DatabaseSeeder {
             assignPermission(consultantRole, listUsers);
             assignPermission(consultantRole, getUser);
 
-            assignPermission(initialRole, findOrCreatePermission(
-                    new PermissionSeed("GET", "/api/profile/me", "Profile")));
-            assignPermission(initialRole, findOrCreatePermission(
-                    new PermissionSeed("PUT", "/api/profile/me", "Profile")));
+            for (PermissionSeed seed : INITIAL_USER_PERMISSIONS) {
+                Permission permission = findOrCreatePermission(seed);
+                assignPermission(initialRole, permission);
+            }
         };
     }
 
